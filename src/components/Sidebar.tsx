@@ -15,7 +15,6 @@ import {
   Filter,
   CheckCircle2,
   GitCompare,
-  Cpu,
   FileText,
   ArrowUpRight,
   RefreshCw,
@@ -32,7 +31,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: "overview", label: "Dashboard Overview", shortLabel: "Overview", icon: LayoutGrid },
   { id: "acquisition", label: "Data Acquisition", shortLabel: "Acquisition", icon: Database },
-  { id: "understanding", label: "Data Understanding", shortLabel: "Metadata & TauP", icon: Globe },
+  { id: "understanding", label: "Data Understanding", shortLabel: "Metadata & Arrival", icon: Globe },
   { id: "validation", label: "Data Validation", shortLabel: "Validation", icon: ShieldCheck, badge: "6" },
   { id: "segmentation", label: "Signal Segmentation", shortLabel: "Segmentation", icon: Scissors },
   { id: "preprocessing", label: "Signal Preprocessing", shortLabel: "Preprocessing", icon: SlidersHorizontal },
@@ -43,7 +42,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "filtering", label: "Bandpass Filtering", shortLabel: "Bandpass Filter", icon: Filter },
   { id: "evaluation", label: "Filtering Evaluation", shortLabel: "Filter Eval", icon: CheckCircle2 },
   { id: "correlation", label: "Waveform & Correlation", shortLabel: "Correlation", icon: GitCompare },
-  { id: "sensor_comp", label: "Response & 00 vs 10", shortLabel: "Sensor 00 vs 10", icon: Cpu },
   { id: "conclusion", label: "Conclusion & Report", shortLabel: "Conclusion", icon: FileText },
 ];
 
@@ -146,7 +144,8 @@ export default function Sidebar({
             <span className="h-7 w-1.5 rounded-full bg-[#151B18]" />
           </div>
           <a
-            href="/api/download-miniseed"
+            href="/data/ende_signal_seismic.miniseed"
+            download
             title="Download MiniSEED Dataset"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-[#151B18] text-[#C3E956] transition hover:scale-105"
           >
@@ -155,7 +154,7 @@ export default function Sidebar({
         </div>
 
         <div className="mt-3 text-[13px] font-extrabold leading-snug">
-          Dataset MiniSEED Aktif
+          Dataset MiniSEED Lokal
         </div>
         <div className="mt-0.5 text-[11px] font-medium text-[#151B18]/80">
           {traceCount} Traces • {samplingRate} Hz • Ready

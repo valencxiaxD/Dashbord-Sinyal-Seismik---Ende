@@ -7,7 +7,6 @@ import {
   Radio,
   ChevronRight,
   Clock,
-  Waves,
   Filter,
   ShieldCheck,
   Sparkles,
@@ -55,11 +54,11 @@ export default function OverviewBento({ data, onNavigate }: OverviewBentoProps) 
       tab: "segmentation",
     },
     {
-      title: `S-Wave Arrival (+${meta.s_travel_time ?? "-"}s)`,
-      sub: `Selisih S-P: ${meta.sp_diff ?? "-"} detik`,
-      icon: Waves,
+      title: "Acuan Analisis",
+      sub: "Tiba P relatif +60 s dari awal rekaman",
+      icon: Clock,
       bg: "bg-[#E0F2FE] text-[#0369A1]",
-      tab: "understanding",
+      tab: "segmentation",
     },
     {
       title: `Bandpass ${params.bp_fmin}–${params.bp_fmax} Hz`,
@@ -193,13 +192,13 @@ export default function OverviewBento({ data, onNavigate }: OverviewBentoProps) 
         <div className="relative overflow-hidden rounded-bento bg-[#151B18] p-5 text-white shadow-bento xl:col-span-3">
           <div className="relative z-10 max-w-[68%]">
             <div className="inline-flex items-center gap-1 rounded-full bg-[#24302A] px-2.5 py-0.5 text-[10px] font-bold text-[#C3E956]">
-              <span>ObsPy + SciPy</span>
+              <span>Browser DSP</span>
             </div>
             <h3 className="mt-2 text-[17px] font-extrabold leading-tight">
               Spectral & Filter Lab
             </h3>
             <p className="mt-1 text-[11px] leading-relaxed text-[#9BB0A5]">
-              Eksplorasi FFT, Welch PSD, & komparasi sensor 00 vs 10.
+              Eksplorasi FFT, Welch PSD, filter, dan metrik sinyal.
             </p>
             <button
               onClick={() => onNavigate("filtering")}
@@ -315,7 +314,7 @@ export default function OverviewBento({ data, onNavigate }: OverviewBentoProps) 
               Seismic Phase Timeline
             </h3>
             <span className="text-[11px] font-bold text-[#4D7111]">
-              TauP {meta.model}
+              P Arrival Reference
             </span>
           </div>
 

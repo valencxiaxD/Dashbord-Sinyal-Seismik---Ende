@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   AnalysisParams,
   AnalysisResponse,
-  SensorComparisonResponse,
 } from "@/types/seismic";
+import {
+  analyzeInBrowser,
+  BrowserTrace,
+  decodeMiniSeed,
+} from "@/lib/seismicBrowser";
 import Sidebar from "@/components/Sidebar";
 import HeaderBar from "@/components/HeaderBar";
 import OverviewBento from "@/components/OverviewBento";
@@ -19,9 +23,6 @@ const DEFAULT_PARAMS: AnalysisParams = {
   event_lat: -8.3358,
   event_lon: 121.3446,
   event_depth: 10.0,
-  network: "II",
-  station: "KAPI",
-  channel: "BH?",
   pre_p: 60.0,
   post_p: 600.0,
   taper_pct: 0.05,
@@ -42,10 +43,8 @@ export default function HomePage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
-
-  const [sensorComp, setSensorComp] =
-    useState<SensorComparisonResponse | null>(null);
-  const [sensorLoading, setSensorLoading] = useState<boolean>(false);
+  const sourceTraces = useRef<BrowserTrace[] | null>(null);
+  const sourceName = useRef<string>("Dataset MiniSEED lokal");
 
   const runAnalysis = useCallback(
     async (override?: Partial<AnalysisParams>) => {
@@ -54,30 +53,43 @@ export default function HomePage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextParams),
-        });
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          throw new Error(errJson.detail || `HTTP ${res.status}`);
+        if (nextParams.source_mode === "local" || !sourceTraces.current) {
+          const response = await fetch("/data/ende_signal_seismic.miniseed");
+          if (!response.ok) {
+            throw new Error(
+              `Dataset MiniSEED gagal dimuat (HTTP ${response.status}).`
+            );
+          }
+          sourceTraces.current = await decodeMiniSeed(
+            await response.arrayBuffer(),
+            "ende_signal_seismic.miniseed"
+          );
+          sourceName.current = "Dataset MiniSEED lokal";
         }
-        const json: AnalysisResponse = await res.json();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!sourceTraces.current) {
+          throw new Error("Trace MiniSEED belum tersedia untuk dianalisis.");
+        }
+        const json: AnalysisResponse = await analyzeInBrowser(
+          sourceTraces.current,
+          nextParams,
+          sourceName.current
+        );
         setData(json);
         const tids = Object.keys(json.series);
         if (tids.length > 0 && !tids.includes(selectedTrace)) {
           setSelectedTrace(tids[0]);
         }
         setStatusBanner(
-          `Pipeline diperbarui (${json.meta.source}) • Segmen ${json.params.pre_p}s/${json.params.post_p}s • Taper ${(
+          `Pipeline browser diperbarui (${json.meta.source}) • Segmen ${json.params.pre_p}s/${json.params.post_p}s • Taper ${(
             json.params.taper_pct * 100
           ).toFixed(1)}% • BP ${json.params.bp_fmin}–${json.params.bp_fmax} Hz`
         );
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError(
-          err?.message ||
-            "Gagal terhubung ke backend Python FastAPI (port 8000)."
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat atau menganalisis data MiniSEED di browser."
         );
       } finally {
         setLoading(false);
@@ -95,61 +107,20 @@ export default function HomePage() {
     setLoading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("event_name", params.event_name);
-      fd.append("event_mag", String(params.event_mag));
-      fd.append("origin_time", params.origin_time);
-      fd.append("event_lat", String(params.event_lat));
-      fd.append("event_lon", String(params.event_lon));
-      fd.append("event_depth", String(params.event_depth));
-      fd.append("pre_p", String(params.pre_p));
-      fd.append("post_p", String(params.post_p));
-      fd.append("taper_pct", String(params.taper_pct));
-      fd.append("f_min_analysis", String(params.f_min_analysis));
-      fd.append("welch_seg_sec", String(params.welch_seg_sec));
-      fd.append("welch_overlap", String(params.welch_overlap));
-      fd.append("bp_fmin", String(params.bp_fmin));
-      fd.append("bp_fmax", String(params.bp_fmax));
-      fd.append("bp_corners", String(params.bp_corners));
-      fd.append("bp_zerophase", String(params.bp_zerophase));
-
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.detail || `Upload error ${res.status}`);
-      }
-      const json: AnalysisResponse = await res.json();
-      setData(json);
-      setSensorComp(null);
-      const tids = Object.keys(json.series);
-      if (tids.length > 0) setSelectedTrace(tids[0]);
-      setStatusBanner(
-        `Berhasil memuat file "${file.name}" (${json.validation_summary.total_traces} trace)`
+      sourceTraces.current = await decodeMiniSeed(
+        await file.arrayBuffer(),
+        file.name
       );
-    } catch (err: any) {
-      setError(err?.message || "Gagal memproses file MiniSEED.");
+      sourceName.current = `Uploaded MiniSEED (${file.name})`;
+      await runAnalysis({ source_mode: "current" });
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal membaca file MiniSEED di browser."
+      );
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleRunSensorComp = async () => {
-    setSensorLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/sensor-comparison", { method: "POST" });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.detail || `Sensor comparison error ${res.status}`);
-      }
-      const json: SensorComparisonResponse = await res.json();
-      setSensorComp(json);
-      setStatusBanner("Audit Instrument Response & Komparasi Sensor 00 vs 10 selesai.");
-    } catch (err: any) {
-      setError(err?.message || "Gagal menjalankan komparasi sensor 00 vs 10.");
-    } finally {
-      setSensorLoading(false);
     }
   };
 
@@ -178,15 +149,15 @@ export default function HomePage() {
                 ? `${data.params.bp_fmin}–${data.params.bp_fmax} Hz`
                 : `${params.bp_fmin}–${params.bp_fmax} Hz`
             }
-            backendConnected={Boolean(data)}
+            analysisReady={Boolean(data)}
           />
 
           {error && (
             <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
               <div>Terjadi kendala: {error}</div>
               <div className="mt-1 font-normal text-rose-700">
-                Pastikan backend Python FastAPI berjalan di port 8000 (gunakan{" "}
-                <code>run_windows.bat</code> atau <code>./run_mac_linux.sh</code>).
+                Data dan analisis diproses di browser. Periksa file MiniSEED atau
+                parameter analisis, lalu coba lagi.
               </div>
             </div>
           )}
@@ -238,9 +209,6 @@ export default function HomePage() {
                 onRunAnalysis={runAnalysis}
                 onUploadFile={handleUploadFile}
                 loading={loading}
-                sensorComp={sensorComp}
-                sensorLoading={sensorLoading}
-                onRunSensorComp={handleRunSensorComp}
               />
             )
           ) : null}

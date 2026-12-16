@@ -10,7 +10,7 @@ interface HeaderBarProps {
   stationLabel: string;
   originTime: string;
   passbandLabel: string;
-  backendConnected: boolean;
+  analysisReady: boolean;
 }
 
 export default function HeaderBar({
@@ -19,7 +19,7 @@ export default function HeaderBar({
   stationLabel,
   originTime,
   passbandLabel,
-  backendConnected,
+  analysisReady,
 }: HeaderBarProps) {
   const [search, setSearch] = useState("");
   const currentItem = NAV_ITEMS.find((n) => n.id === activeTab);
@@ -40,8 +40,8 @@ export default function HeaderBar({
         </h1>
         <p className="mt-0.5 text-xs font-medium text-[#5B7366]">
           Stasiun <span className="font-bold text-[#1F4B2C]">{stationLabel}</span>{" "}
-          • Origin <span className="font-mono">{originTime}</span> • Model TauP{" "}
-          <span className="font-semibold">iasp91</span>
+          • Origin <span className="font-mono">{originTime}</span> • Analisis{" "}
+          <span className="font-semibold">di browser</span>
         </p>
       </div>
 
@@ -84,11 +84,11 @@ export default function HeaderBar({
           <span>BP {passbandLabel}</span>
         </button>
 
-        {/* Backend Status Avatar Pill */}
+        {/* Client Processing Status */}
         <div className="flex items-center gap-2 rounded-full border border-mint-border bg-white py-1.5 pl-2.5 pr-3.5 shadow-sm">
           <span
             className={`flex h-6 w-6 items-center justify-center rounded-full ${
-              backendConnected
+              analysisReady
                 ? "bg-[#C3E956] text-[#151B18]"
                 : "bg-amber-200 text-amber-900"
             }`}
@@ -96,7 +96,7 @@ export default function HeaderBar({
             <Radio className="h-3.5 w-3.5" />
           </span>
           <span className="text-xs font-bold text-[#151B18]">
-            {backendConnected ? "ObsPy Live" : "Connecting"}
+            {analysisReady ? "Browser DSP Ready" : "Memuat MiniSEED"}
           </span>
         </div>
       </div>

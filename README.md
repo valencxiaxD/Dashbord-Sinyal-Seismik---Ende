@@ -1,58 +1,29 @@
-# SeismoPulse — Next.js Bento Grid Seismic Analysis Dashboard
+# SeismoPulse — Next.js Seismic Analysis Dashboard
 
-Aplikasi full-stack **Next.js 14 (App Router, TypeScript, Tailwind CSS, Plotly.js)** dengan backend komputasi seismologi **Python FastAPI + ObsPy + SciPy** untuk analisis sinyal gempa Ende (**M 7.7**, stasiun `II.KAPI`, lokasi `00` & `10`).
+Dashboard Next.js 14 untuk analisis sinyal MiniSEED stasiun `II.KAPI`. Aplikasi membaca dan mendekompresi data serta menjalankan preprocessing, FFT, Welch PSD, SNR, filter Butterworth, tabel, dan visualisasi langsung di browser.
 
-## Struktur Folder
-```text
-seismic-nextjs-dashboard/
-├── package.json
-├── tsconfig.json
-├── next.config.mjs
-├── tailwind.config.ts
-├── postcss.config.mjs
-├── run_windows.bat
-├── run_mac_linux.sh
-├── data/
-│   └── ende_signal_seismic.miniseed
-├── backend/
-│   ├── requirements.txt
-│   ├── main.py
-│   └── seismic_engine.py
-└── src/
-    ├── app/
-    │   ├── layout.tsx
-    │   ├── globals.css
-    │   └── page.tsx
-    ├── types/
-    │   └── seismic.ts
-    └── components/
-        ├── Sidebar.tsx
-        ├── HeaderBar.tsx
-        ├── PlotlyChart.tsx
-        ├── DataTable.tsx
-        ├── OverviewBento.tsx
-        └── AnalysisPages.tsx
-```
+## Menjalankan Lokal
 
-## Cara Menjalankan (Otomatis 1 Langkah)
-- **Windows:** Ekstrak ZIP, buka folder `seismic-nextjs-dashboard`, klik dua kali **`run_windows.bat`**.
-- **macOS / Linux:**
-  ```bash
-  chmod +x run_mac_linux.sh
-  ./run_mac_linux.sh
-  ```
-Lalu buka **`http://localhost:3000`** di browser.
-
-## Cara Menjalankan Manual (2 Terminal)
-**Terminal 1 — Backend Python (ObsPy):**
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
-pip install -r backend/requirements.txt
-uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
-```
-**Terminal 2 — Frontend Next.js:**
 ```bash
 npm install
 npm run dev
 ```
+
+Buka `http://localhost:3000`. Tidak perlu Python, FastAPI, atau service backend.
+
+Dataset bawaan disajikan sebagai aset statis dari `public/data/ende_signal_seismic.miniseed`. Pengguna juga dapat mengunggah file MiniSEED yang kontinu dan sampling rate-nya konsisten; file diproses di browser dan tidak diunggah ke server.
+
+## Deploy ke Vercel
+
+1. Import repository ke Vercel.
+2. Pilih folder `seismic-nextjs-dashboard` sebagai **Root Directory**.
+3. Gunakan preset **Next.js** dan perintah build `npm run build`.
+4. Deploy tanpa environment variable atau konfigurasi backend.
+
+Halaman dashboard dan dataset dibangun/disajikan sebagai konten statis. Tidak ada fungsi Python/API yang perlu tetap hidup atau di-ping agar dashboard berfungsi.
+
+## Batasan Mode Browser
+
+- EarthScope live fetch, prediksi fase TauP, koreksi respons instrumen, dan perbandingan sensor terkalibrasi tidak disediakan.
+- Untuk segmentasi analisis, kedatangan P menggunakan acuan relatif 60 detik dari awal rekaman; ini bukan prediksi waktu tiba geofisika.
+- Data dan perhitungan berada di perangkat pengguna; ukuran file dan kinerja analisis bergantung pada browser/perangkat.

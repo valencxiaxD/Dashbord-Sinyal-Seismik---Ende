@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Upload, Globe, Play, Cpu, CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
+import { Upload, Play, CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
 import {
   AnalysisParams,
   AnalysisResponse,
-  SensorComparisonResponse,
 } from "@/types/seismic";
 import PlotlyChart from "./PlotlyChart";
 import DataTable from "./DataTable";
@@ -20,9 +19,6 @@ interface AnalysisPagesProps {
   onRunAnalysis: (override?: Partial<AnalysisParams>) => void;
   onUploadFile: (file: File) => void;
   loading: boolean;
-  sensorComp: SensorComparisonResponse | null;
-  sensorLoading: boolean;
-  onRunSensorComp: () => void;
 }
 
 export default function AnalysisPages({
@@ -35,15 +31,10 @@ export default function AnalysisPages({
   onRunAnalysis,
   onUploadFile,
   loading,
-  sensorComp,
-  sensorLoading,
-  onRunSensorComp,
 }: AnalysisPagesProps) {
   const traceIds = Object.keys(data.series);
   const [norm100, setNorm100] = useState<boolean>(false);
   const [evalSubTab, setEvalSubTab] = useState<"fft" | "snr" | "psd" | "psd_plot" | "ret">("fft");
-  const [compBand, setCompBand] = useState<string>("Earthquake Band (0.05-2 Hz)");
-  const [compAxis, setCompAxis] = useState<string>("Z");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const activeTid = traceIds.includes(selectedTrace) ? selectedTrace : traceIds[0];
@@ -76,16 +67,16 @@ export default function AnalysisPages({
   if (activeTab === "acquisition") {
     return (
       <div className="space-y-5">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="rounded-bento bg-white p-5 shadow-bento border border-mint-border">
             <span className="rounded-full bg-[#EEF9D4] px-2.5 py-1 text-[11px] font-bold text-[#3F6212]">
-              Sumber 1 • Lokal Default
+              Sumber • Dataset Lokal
             </span>
             <h3 className="mt-3 text-base font-extrabold text-[#151B18]">
               data/ende_signal_seismic.miniseed
             </h3>
             <p className="mt-1 text-xs text-[#5B7366]">
-              Dataset rekaman gempa Ende stasiun II.KAPI (6 trace: lokasi 00 & 10, channel BH1/BH2/BHZ).
+              Dataset MiniSEED statis dimuat dari deployment dan didekompresi langsung di browser.
             </p>
             <button
               onClick={() => onRunAnalysis({ source_mode: "local" })}
@@ -123,42 +114,6 @@ export default function AnalysisPages({
             </button>
           </div>
 
-          <div className="rounded-bento bg-white p-5 shadow-bento border border-mint-border">
-            <span className="rounded-full bg-[#E0F2FE] px-2.5 py-1 text-[11px] font-bold text-[#0369A1]">
-              Sumber 3 • EarthScope FDSN
-            </span>
-            <h3 className="mt-3 text-base font-extrabold text-[#151B18]">
-              Unduh Langsung via ObsPy Client
-            </h3>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-              <input
-                value={params.network}
-                onChange={(e) => onUpdateParams({ network: e.target.value })}
-                placeholder="Net (II)"
-                className="rounded-xl border border-mint-border bg-[#F6FBF9] px-2.5 py-1.5 font-bold"
-              />
-              <input
-                value={params.station}
-                onChange={(e) => onUpdateParams({ station: e.target.value })}
-                placeholder="Sta (KAPI)"
-                className="rounded-xl border border-mint-border bg-[#F6FBF9] px-2.5 py-1.5 font-bold"
-              />
-              <input
-                value={params.channel}
-                onChange={(e) => onUpdateParams({ channel: e.target.value })}
-                placeholder="Cha (BH?)"
-                className="rounded-xl border border-mint-border bg-[#F6FBF9] px-2.5 py-1.5 font-bold"
-              />
-            </div>
-            <button
-              onClick={() => onRunAnalysis({ source_mode: "fdsn" })}
-              disabled={loading}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C3E956] py-2.5 text-xs font-extrabold text-[#151B18] transition hover:bg-[#D5F472] disabled:opacity-60"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              {loading ? "Mengunduh dari EarthScope..." : "Fetch dari EarthScope"}
-            </button>
-          </div>
         </div>
 
         <div className="rounded-bento bg-[#151B18] p-4 text-xs text-[#C3E956]">
@@ -216,10 +171,10 @@ export default function AnalysisPages({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-[15px] font-extrabold text-[#151B18]">
-                Parameter Hiposenter & Origin Time (TauP {data.meta.model})
+                Metadata Gempa & Waktu Acuan Gelombang P
               </h3>
               <p className="text-xs text-[#6B8577]">
-                Ubah parameter sumber gempa untuk menghitung ulang jarak episenter dan waktu tiba gelombang P & S
+                Jarak dihitung di browser; waktu P memakai acuan relatif +60 detik pada rekaman, bukan model TauP.
               </p>
             </div>
             <button
@@ -228,7 +183,7 @@ export default function AnalysisPages({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#C3E956] px-4 py-2 text-xs font-extrabold text-[#151B18] shadow-sm transition hover:bg-[#D5F472] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              {loading ? "Menghitung..." : "Hitung Ulang TauP & Metadata"}
+              {loading ? "Menghitung..." : "Hitung Ulang Metadata"}
             </button>
           </div>
 
@@ -300,7 +255,7 @@ export default function AnalysisPages({
             { k: "Origin Time (UTC)", v: data.meta.origin_time },
             { k: "Koordinat Episenter", v: `${data.meta.event_lat}°, ${data.meta.event_lon}°` },
             { k: "Jarak Episenter", v: `${data.meta.distance_km} km (${data.meta.distance_deg}°)` },
-            { k: "Tiba P & S (TauP)", v: `P: +${data.meta.p_travel_time}s | S: +${data.meta.s_travel_time ?? "-"}s` },
+            { k: "Acuan Tiba P", v: `+${data.meta.p_travel_time}s dari awal rekaman` },
           ].map((c) => (
             <div key={c.k} className="rounded-bento bg-white p-4 shadow-bento border border-mint-border">
               <div className="text-[11px] font-semibold text-[#6B8577]">{c.k}</div>
@@ -319,8 +274,8 @@ export default function AnalysisPages({
         <TraceSelector />
         {curSeries && (
           <PlotlyChart
-            title={`Waveform dengan Penanda Tiba Gelombang P & S • ${activeTid}`}
-            subtitle={`P Arrival = 0.00 s | S Arrival = +${data.meta.sp_diff ?? "-"} s`}
+            title={`Waveform dengan Acuan Relatif Tiba P • ${activeTid}`}
+            subtitle="Titik nol adalah acuan analisis P yang ditetapkan 60 detik setelah awal rekaman."
             data={[
               {
                 x: curSeries.full.t,
@@ -344,19 +299,6 @@ export default function AnalysisPages({
                   yref: "paper",
                   line: { color: "#DC2626", width: 1.8, dash: "dash" },
                 },
-                ...(data.meta.sp_diff
-                  ? [
-                      {
-                        type: "line",
-                        x0: data.meta.sp_diff,
-                        x1: data.meta.sp_diff,
-                        y0: 0,
-                        y1: 1,
-                        yref: "paper",
-                        line: { color: "#D97706", width: 1.8, dash: "dot" },
-                      },
-                    ]
-                  : []),
               ],
             }}
           />
@@ -547,7 +489,7 @@ export default function AnalysisPages({
                   Hann Taper Percentage: {(params.taper_pct * 100).toFixed(1)}%
                 </h3>
                 <span className="rounded-full bg-[#EEF9D4] px-2.5 py-0.5 text-[11px] font-bold text-[#3F6212]">
-                  Aktif di Server: {(data.params.taper_pct * 100).toFixed(1)}%
+                  Aktif di Browser: {(data.params.taper_pct * 100).toFixed(1)}%
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-[#6B8577]">
@@ -1442,147 +1384,7 @@ export default function AnalysisPages({
     );
   }
 
-  // 14. INSTRUMENT RESPONSE & SENSOR COMPARISON (00 vs 10)
-  if (activeTab === "sensor_comp") {
-    const eq = data.raw_bhz_equality;
-    const bandSeries = sensorComp?.series?.[compBand]?.[compAxis];
-
-    return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-bento bg-white p-5 shadow-bento border border-mint-border">
-          <div>
-            <span className="rounded-full bg-[#EEF9D4] px-2.5 py-0.5 text-[11px] font-bold text-[#3F6212]">
-              Raw Array Identity Check
-            </span>
-            <h3 className="mt-1.5 text-base font-extrabold text-[#151B18]">
-              Pemeriksaan Kesamaan Array Raw BHZ (Lokasi 00 vs 10)
-            </h3>
-            {eq.available ? (
-              <p className="mt-1 text-xs text-[#5B7366]">
-                {eq.trace_00} ({eq.npts_00} sampel) vs {eq.trace_10} ({eq.npts_10} sampel) •{" "}
-                <span className="font-bold text-[#151B18]">
-                  np.array_equal = {String(eq.np_array_equal)}
-                </span>{" "}
-                • Max Abs Diff = {eq.max_abs_diff ?? "-"} counts
-              </p>
-            ) : (
-              <p className="mt-1 text-xs text-amber-700">{eq.message}</p>
-            )}
-          </div>
-
-          <button
-            onClick={onRunSensorComp}
-            disabled={sensorLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#151B18] px-4 py-2.5 text-xs font-extrabold text-[#C3E956] transition hover:bg-[#232D28] disabled:opacity-60"
-          >
-            <Cpu className="h-4 w-4" />
-            {sensorLoading
-              ? "Menjalankan Deconvolution & Rotasi ZNE..."
-              : "Jalankan Audit Response & Komparasi 00 vs 10"}
-          </button>
-        </div>
-
-        {sensorComp && (
-          <>
-            <DataTable
-              title="Audit Metadata & Sensitivitas Instrumen (EarthScope level='response')"
-              rows={sensorComp.response_metadata}
-              csvFilename="instrument_response_audit.csv"
-            />
-
-            <DataTable
-              title="Metrik Kuantitatif Komparasi Sensor Lokasi 00 vs 10 (Velocity ZNE)"
-              subtitle="Earthquake Band (0.05–2 Hz) & High-Frequency Band (2–15 Hz)"
-              rows={sensorComp.comparison_table}
-              csvFilename="sensor_00_vs_10_comparison.csv"
-            />
-
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3.5 shadow-bento border border-mint-border">
-              <select
-                value={compBand}
-                onChange={(e) => setCompBand(e.target.value)}
-                className="rounded-xl border border-mint-border bg-[#F6FBF9] px-3 py-1.5 text-xs font-bold"
-              >
-                {Object.keys(sensorComp.series).map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-
-              {["Z", "N", "E"].map((ax) => (
-                <button
-                  key={ax}
-                  onClick={() => setCompAxis(ax)}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
-                    compAxis === ax
-                      ? "bg-[#C3E956] text-[#151B18]"
-                      : "bg-[#F3FAF7] text-[#355443]"
-                  }`}
-                >
-                  Komponen {ax}
-                </button>
-              ))}
-            </div>
-
-            {bandSeries && (
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                <PlotlyChart
-                  title={`Overlay Ground Velocity (m/s) Loc 00 vs 10 • Komponen ${compAxis}`}
-                  subtitle={compBand}
-                  height={340}
-                  data={[
-                    {
-                      x: bandSeries.t,
-                      y: bandSeries.v00,
-                      type: "scatter",
-                      mode: "lines",
-                      name: "Location 00 (m/s)",
-                      line: { color: "#1F4B2C", width: 1.3 },
-                    },
-                    {
-                      x: bandSeries.t,
-                      y: bandSeries.v10,
-                      type: "scatter",
-                      mode: "lines",
-                      name: "Location 10 (m/s)",
-                      line: { color: "#D97706", width: 1.2, dash: "dot" },
-                    },
-                  ]}
-                  layout={{
-                    xaxis: { title: "Waktu Relatif P (s)" },
-                    yaxis: { title: "Velocity (m/s)" },
-                  }}
-                />
-
-                <PlotlyChart
-                  title={`Magnitude-Squared Coherence (00 vs 10) • Komponen ${compAxis}`}
-                  subtitle="Nilai mendekati 1.0 menunjukkan kesesuaian fase & amplitudo antar sensor"
-                  height={340}
-                  data={[
-                    {
-                      x: bandSeries.f_coh,
-                      y: bandSeries.cxy,
-                      type: "scatter",
-                      mode: "lines",
-                      name: "Coherence γ²(f)",
-                      line: { color: "#4D7111", width: 1.6 },
-                    },
-                  ]}
-                  layout={{
-                    xaxis: { title: "Frekuensi (Hz)", range: [0.02, 16] },
-                    yaxis: { title: "Coherence", range: [0, 1.05] },
-                  }}
-                />
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    );
-  }
-
-  // 15. CONCLUSION & INTERPRETATION
+  // CONCLUSION & INTERPRETATION
   const c = data.conclusion;
   return (
     <div className="space-y-5">
@@ -1593,7 +1395,7 @@ export default function AnalysisPages({
         </div>
         <h2 className="mt-3 text-xl font-extrabold">{c.verdict}</h2>
         <p className="mt-2 text-xs leading-relaxed text-[#9BB0A5]">
-          Seluruh kesimpulan di bawah ini diturunkan secara otomatis dari hasil pemrosesan sinyal aktual pada {data.validation_summary.total_traces} trace stasiun {data.meta.network}.{data.meta.station}.
+          Kesimpulan dihitung dari {data.validation_summary.total_traces} trace stasiun {data.meta.network}.{data.meta.station} langsung di browser; waktu P memakai acuan relatif rekaman.
         </p>
       </div>
 
@@ -1612,7 +1414,7 @@ export default function AnalysisPages({
             2. Efektivitas Bandpass Zero-Phase ({data.params.bp_fmin}–{data.params.bp_fmax} Hz)
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[#355443]">
-            Penerapan filter Butterworth zero-phase menghasilkan rata-rata SNR broadband dari <strong>{c.mean_snr_before} dB</strong> menjadi <strong>{c.mean_snr_after} dB</strong> (<strong>ΔSNR = {c.mean_delta_snr >= 0 ? "+" : ""}{c.mean_delta_snr} dB</strong>), dengan retensi daya in-band rata-rata <strong>{c.mean_retention_pct}%</strong>, reduksi noise frekuensi tinggi (&gt;{data.params.bp_fmax} Hz) sebesar <strong>{c.mean_hf_reduction_db} dB</strong>, dan korelasi bentuk gelombang pasca-P <strong>r = {c.mean_corr_after}</strong>.
+            Penerapan filter Butterworth zero-phase di browser menghasilkan rata-rata SNR broadband dari <strong>{c.mean_snr_before} dB</strong> menjadi <strong>{c.mean_snr_after} dB</strong> (<strong>ΔSNR = {c.mean_delta_snr >= 0 ? "+" : ""}{c.mean_delta_snr} dB</strong>), dengan retensi daya in-band rata-rata <strong>{c.mean_retention_pct}%</strong>, reduksi noise frekuensi tinggi (&gt;{data.params.bp_fmax} Hz) sebesar <strong>{c.mean_hf_reduction_db} dB</strong>, dan korelasi bentuk gelombang pasca-P <strong>r = {c.mean_corr_after}</strong>.
           </p>
         </div>
 
@@ -1621,7 +1423,7 @@ export default function AnalysisPages({
             3. Perbandingan Sensor Lokasi 00 vs 10
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[#355443]">
-            Pemeriksaan kesamaan array mentah menunjukkan <code>np.array_equal = {String(data.raw_bhz_equality.np_array_equal)}</code>. Kedua sensor memiliki sensitivitas dan kedalaman instalasi yang berbeda sehingga komparasi fisik yang valid wajib melalui <em>instrument response removal</em> ke unit velocity (m/s) dan rotasi ke koordinat geografis ZNE.
+            Analisis ini menggunakan amplitudo mentah dalam counts. Koreksi respons instrumen dan perbandingan sensor antar-lokasi tidak tersedia pada mode browser-only.
           </p>
         </div>
 

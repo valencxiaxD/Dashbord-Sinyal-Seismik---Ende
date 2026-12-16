@@ -1,14 +1,11 @@
 export interface AnalysisParams {
-  source_mode: "local" | "fdsn" | "current";
+  source_mode: "local" | "current";
   event_name: string;
   event_mag: number;
   origin_time: string;
   event_lat: number;
   event_lon: number;
   event_depth: number;
-  network: string;
-  station: string;
-  channel: string;
   pre_p: number;
   post_p: number;
   taper_pct: number;
@@ -93,10 +90,6 @@ export interface AnalysisResponse {
     distance_km: number;
     p_travel_time: number;
     p_time: string;
-    s_travel_time: number | null;
-    s_time: string | null;
-    sp_diff: number | null;
-    model: string;
   };
   logs: string[];
   params: {
@@ -139,16 +132,6 @@ export interface AnalysisResponse {
     correlation: Record<string, any>[];
   };
   series: Record<string, TraceSeries>;
-  raw_bhz_equality: {
-    available: boolean;
-    trace_00?: string;
-    trace_10?: string;
-    npts_00?: number;
-    npts_10?: number;
-    np_array_equal?: boolean;
-    max_abs_diff?: number | null;
-    message?: string;
-  };
   conclusion: {
     mean_snr_before: number;
     mean_snr_after: number;
@@ -163,32 +146,5 @@ export interface AnalysisResponse {
     dom_fft_after: number;
     psd_centroid_after: number;
     verdict: string;
-  };
-}
-
-export interface SensorComparisonResponse {
-  response_metadata: Record<string, any>[];
-  comparison_table: Record<string, any>[];
-  series: Record<
-    string,
-    Record<
-      string,
-      {
-        t: number[];
-        v00: number[];
-        v10: number[];
-        f_coh: number[];
-        cxy: number[];
-        fmin: number;
-        fmax: number;
-      }
-    >
-  >;
-  info: {
-    common_start: string;
-    npts: number;
-    sampling_rate: number;
-    pre_filt: number[];
-    water_level: number;
   };
 }
